@@ -45,6 +45,7 @@ public sealed unsafe class Window : IDisposable
         if (Handle == null || ren == null) throw new Exception("SDL: " + SDL_GetError());
         crt = CrtShader.TryCreate(ren);
         SDL_SetRenderVSync(ren, 1);
+        if (!OperatingSystem.IsWindows()) SetIcon(); // Windows: SDL takes the exe's icon (icon.ico, 256 px down to 16)
         SDL_SetRenderLogicalPresentation(ren, 640, 480, SDL_RendererLogicalPresentation.SDL_LOGICAL_PRESENTATION_LETTERBOX);
         tex = SDL_CreateTexture(ren, SDL_PixelFormat.SDL_PIXELFORMAT_XRGB8888, SDL_TextureAccess.SDL_TEXTUREACCESS_STREAMING, 640, 400);
         SDL_SetTextureScaleMode(tex, SDL_ScaleMode.SDL_SCALEMODE_PIXELART);
@@ -186,7 +187,56 @@ public sealed unsafe class Window : IDisposable
         return (Math.Clamp((int)x - (wide ? Off : 0), 0, 639), Math.Clamp((int)(y * 400 / 480), 0, 399));
     }
 
-    public void SetFullscreen(bool on) { fullscreen = on; SDL_SetWindowFullscreen(Handle, on); }
+    void SetIcon()
+    {
+        using var s = typeof(Window).Assembly.GetManifestResourceStream("icon.bmp");
+        if (s == null) return;
+        var b = new byte[s.Length]; s.ReadExactly(b);
+        fixed (byte* p = b)
+        {
+            var surf = SDL_LoadBMP_IO(SDL_IOFromConstMem((IntPtr)p, (nuint)b.Length), true);
+            if (surf == null) return;
+            SDL_SetWindowIcon(Handle, surf);
+            SDL_DestroySurface(surf);
+        }
+    }
+
+    // Fullscreen kind for SetFullscreen(true) and Alt+Enter: exclusive takes over the monitor in its desktop mode (may
+    // present a little faster; screen recorders that capture the desktop see black), borderless stays a desktop window.
+    public bool Exclusive;
+    bool borderless; // the Windows borderless window is in place (not SDL fullscreen)
+
+    public void SetFullscreen(bool on)
+    {
+        if (borderless) { SDL_SetWindowBordered(Handle, true); borderless = false; }
+        if (on && Exclusive)
+        {
+            SDL_SetWindowFullscreenMode(Handle, SDL_GetDesktopDisplayMode(SDL_GetDisplayForWindow(Handle)));
+            SDL_SetWindowFullscreen(Handle, true);
+        }
+        else if (on && OperatingSystem.IsWindows())
+        {
+            // Windows switches an OpenGL window that exactly covers the monitor to exclusive presentation, past the desktop
+            // compositor, so borderless would be exclusive after all. One pixel taller looks the same but stays composited.
+            SDL_SetWindowFullscreen(Handle, false);
+            SDL_Rect r;
+            SDL_GetDisplayBounds(SDL_GetDisplayForWindow(Handle), &r);
+            SDL_SetWindowBordered(Handle, false); borderless = true;
+            SDL_SetWindowPosition(Handle, r.x, r.y);
+            SDL_SetWindowSize(Handle, r.w, r.h + 1);
+        }
+        else if (on) { SDL_SetWindowFullscreenMode(Handle, null); SDL_SetWindowFullscreen(Handle, true); }
+        else
+        {
+            SDL_SetWindowFullscreen(Handle, false);
+            if (fullscreen)
+            {
+                SDL_SetWindowSize(Handle, 1280, wide ? 720 : 960);
+                SDL_SetWindowPosition(Handle, (int)SDL_WINDOWPOS_CENTERED, (int)SDL_WINDOWPOS_CENTERED);
+            }
+        }
+        fullscreen = on;
+    }
     public void ToggleFullscreen() => SetFullscreen(!fullscreen);
     public void SetTitle(string t) => SDL_SetWindowTitle(Handle, t);
 

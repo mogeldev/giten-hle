@@ -4,3 +4,5 @@
 *.bps binary
 *.png binary
 *.pdf binary
+*.ico binary
+*.bmp binary

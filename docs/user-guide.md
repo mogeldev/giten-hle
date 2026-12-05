@@ -69,7 +69,7 @@ Each setting with several options is a dropdown: click it to open the list, then
 | CPU speed | Slow (8 MIPS), Normal (20 MIPS) | Million instructions per second. Slow is roughly a 286, Normal roughly a 486. Normal is the default. |
 | Filter | Sharp, Smooth (Scale3x), CRT | Scaling filter. See [Display options](#display-options). CRT needs OpenGL. |
 | Aspect | 4:3, 16:9 (widescreen) | Screen shape. |
-| Fullscreen | checkbox | Toggles fullscreen right away (also Alt+Enter). |
+| (next to Aspect) | Windowed, Fullscreen (borderless), Fullscreen (exclusive) | Applies right away. Borderless stays a normal desktop window covering the screen: screen recorders (OBS display capture) and Alt+Tab work as with any window. Exclusive gives the monitor to the game, which can present a little more directly, but recorders that capture the desktop see black. Alt+Enter switches between a window and the chosen fullscreen kind. |
 | Saves | Export..., Import... | Save games of the selected language. See [Save games](#save-games). |
 | | Remap keys... | Opens the Controls screen. See [Remapping keys](#remapping-keys). |
 | | Manual | Opens the bundled English manual (PDF) in your default PDF viewer or browser. |
@@ -208,7 +208,7 @@ Plain `key=value` lines. Unknown lines and invalid values are ignored.
 | Key | Values | Default |
 |---|---|---|
 | `music` | `MIDI`, `FM`, `Off` | `MIDI` (`FM` when no MIDI synth is available) |
-| `fullscreen` | `0`, `1` | `0` |
+| `fullscreen` | `0` (windowed), `1` (borderless), `exclusive` | `0` |
 | `cpu` | `8`, `20` | `20` |
 | `filter` | `sharp`, `smooth`, `crt` | `sharp` (`crt` falls back to `sharp` without OpenGL) |
 | `aspect` | `4:3`, `16:9` | `4:3` |
@@ -224,7 +224,9 @@ Plain `key=value` lines. Unknown lines and invalid values are ignored.
 
 **"Translation failed: your HD image does not match the fan patch".** The fan patch only fits the image with CRC32 `821888C0`; any other dump, or an image that was changed (for example by saving inside it in another emulator), is refused. The Japanese version still works with any image.
 
-**The CRT button is greyed out.** The OpenGL renderer could not be created, or the shader did not compile. The reason is printed on the console ("CRT filter unavailable: ..."). Update the graphics driver; on Linux check that Mesa or the vendor driver provides OpenGL 3.0 or newer.
+**CRT is greyed out in the Filter list.** The OpenGL renderer could not be created, or the shader did not compile. The reason is printed on the console ("CRT filter unavailable: ..."). Update the graphics driver; on Linux check that Mesa or the vendor driver provides OpenGL 3.0 or newer.
+
+**Recording or streaming (OBS) shows black.** Choose **Fullscreen (borderless)** (or Windowed), not exclusive: an exclusive fullscreen game bypasses the desktop that display capture records. On Windows, borderless is a window one pixel taller than the monitor, because Windows switches an OpenGL window that exactly covers the monitor to exclusive presentation by itself.
 
 **No music on Linux.** Check that `soundfonts/Roland.SC-55.sf2` is next to the program, or choose FM.
 

@@ -8,7 +8,7 @@ namespace Pc98;
 // music, speed and display, then Play. A translation is patched on first use. Choices go to launcher.ini.
 sealed unsafe class Launcher
 {
-    public string Music = "MIDI", Filter = "sharp"; public bool Fullscreen, Wide; // Filter: sharp, smooth or crt
+    public string Music = "MIDI", Filter = "sharp"; public bool Fullscreen, Exclusive, Wide; // Filter: sharp, smooth or crt
     public int Mips = 20; // emulated million instructions per second: 8 ~ 286, 20 ~ 486
     public string Lang;   // null = Japanese original, else a folder under translations/
     static readonly (int mips, string name)[] Speeds = { (8, "Slow (8 MIPS)"), (20, "Normal (20 MIPS)") };
@@ -31,7 +31,7 @@ sealed unsafe class Launcher
 
     // Style: 0 centred text, 1 left-aligned (dropdown entry), 2 dropdown head (left-aligned, arrow on the right)
     record Button(int X, int Y, int W, string Text, bool On, bool Enabled, Action Click, int Style = 0);
-    record Drop(string Id, string Label, int Y, string Value, bool Enabled, (string text, bool on, bool ok, Action pick)[] Items);
+    record Drop(string Id, int Y, string Value, bool Enabled, (string text, bool on, bool ok, Action pick)[] Items, int X = 152, int W = 216);
 
     public Launcher(Window win, string root, bool midiOk, string midiName)
     {
@@ -43,7 +43,7 @@ sealed unsafe class Launcher
                 var kv = l.Split('=', 2);
                 if (kv.Length < 2) continue;
                 if (kv[0] == "music" && kv[1] is "MIDI" or "FM" or "Off") Music = kv[1];
-                if (kv[0] == "fullscreen") Fullscreen = kv[1] == "1";
+                if (kv[0] == "fullscreen") { Fullscreen = kv[1] is "1" or "exclusive"; Exclusive = kv[1] == "exclusive"; }
                 if (kv[0] == "filter" && kv[1] is "sharp" or "smooth" or "crt") Filter = kv[1];
                 if (kv[0] == "aspect") Wide = kv[1] == "16:9";
                 if (kv[0] == "cpu" && int.TryParse(kv[1], out int c) && Speeds.Any(sp => sp.mips == c)) Mips = c;
@@ -65,6 +65,7 @@ sealed unsafe class Launcher
     {
         bool hasGame = HasGame(root), picking = false, patching = false, play = false, quit = false;
         string open = null, pickFor = null; // open: the dropdown showing its list; pickFor: hdi, export or import
+        win.Exclusive = Exclusive;
         if (Fullscreen) win.SetFullscreen(true);
         void Pick(string what)
         {
@@ -108,19 +109,22 @@ sealed unsafe class Launcher
                 string midi = midiOk ? $"MIDI ({midiName})" : "MIDI (no synth)";
                 Drop[] drops =
                 {
-                    new("lang", "Language", 116, Langs.First(l => l.code == Lang).name, idle, Langs.Select(l => (l.name, Lang == l.code, true, (Action)(() => Lang = l.code))).ToArray()),
-                    new("music", "Music", 150, Music == "MIDI" ? midi : Music, true, new (string, bool, bool, Action)[] { (midi, Music == "MIDI", midiOk, () => Music = "MIDI"), ("FM", Music == "FM", true, () => Music = "FM"), ("Off", Music == "Off", true, () => Music = "Off") }),
-                    new("cpu", "CPU speed", 184, Speeds.First(s => s.mips == Mips).name, true, Speeds.Select(s => (s.name, Mips == s.mips, true, (Action)(() => Mips = s.mips))).ToArray()),
-                    new("filter", "Filter", 218, Filters.First(f => f.id == Filter).name, true, Filters.Select(f => (f.name, Filter == f.id, f.id != "crt" || win.CrtAvailable, (Action)(() => Filter = f.id))).ToArray()),
-                    new("aspect", "Aspect", 252, Wide ? "16:9 (widescreen)" : "4:3", true, new (string, bool, bool, Action)[] { ("4:3", !Wide, true, () => Wide = false), ("16:9 (widescreen)", Wide, true, () => Wide = true) }),
+                    new("lang", 116, Langs.First(l => l.code == Lang).name, idle, Langs.Select(l => (l.name, Lang == l.code, true, (Action)(() => Lang = l.code))).ToArray()),
+                    new("music", 150, Music == "MIDI" ? midi : Music, true, new (string, bool, bool, Action)[] { (midi, Music == "MIDI", midiOk, () => Music = "MIDI"), ("FM", Music == "FM", true, () => Music = "FM"), ("Off", Music == "Off", true, () => Music = "Off") }),
+                    new("cpu", 184, Speeds.First(s => s.mips == Mips).name, true, Speeds.Select(s => (s.name, Mips == s.mips, true, (Action)(() => Mips = s.mips))).ToArray()),
+                    new("filter", 218, Filters.First(f => f.id == Filter).name, true, Filters.Select(f => (f.name, Filter == f.id, f.id != "crt" || win.CrtAvailable, (Action)(() => Filter = f.id))).ToArray()),
+                    new("aspect", 252, Wide ? "16:9 (widescreen)" : "4:3", true, new (string, bool, bool, Action)[] { ("4:3", !Wide, true, () => Wide = false), ("16:9 (widescreen)", Wide, true, () => Wide = true) }),
+                    new("display", 252, !Fullscreen ? "Windowed" : Exclusive ? "Fullscreen (exclusive)" : "Fullscreen (borderless)", true, new (string, bool, bool, Action)[] {
+                        ("Windowed", !Fullscreen, true, () => SetDisplay(false, Exclusive)),
+                        ("Fullscreen (borderless)", Fullscreen && !Exclusive, true, () => SetDisplay(true, false)),
+                        ("Fullscreen (exclusive)", Fullscreen && Exclusive, true, () => SetDisplay(true, true)) }, 384, 232),
                 };
-                foreach (var d in drops) { var id = d.Id; buttons.Add(new(152, d.Y, 216, d.Value, open == id, d.Enabled, () => open = open == id ? null : id, 2)); }
+                foreach (var d in drops) { var id = d.Id; buttons.Add(new(d.X, d.Y, d.W, d.Value, open == id, d.Enabled, () => open = open == id ? null : id, 2)); }
                 if (drops.FirstOrDefault(d => d.Id == open) is { } od)
                 {
                     int n = od.Items.Length, y0 = od.Y + 28 + n * 28 <= 400 ? od.Y + 28 : od.Y - n * 28; // open upwards near the bottom
-                    for (int i = 0; i < n; i++) { var it = od.Items[i]; overlay.Add(new(152, y0 + i * 28, 216, it.text, it.on, it.ok, () => { it.pick(); open = null; }, 1)); }
+                    for (int i = 0; i < n; i++) { var it = od.Items[i]; overlay.Add(new(od.X, y0 + i * 28, od.W, it.text, it.on, it.ok, () => { it.pick(); open = null; }, 1)); }
                 }
-                buttons.Add(new(384, 252, 136, (Fullscreen ? "[x]" : "[ ]") + " Fullscreen", false, true, () => { Fullscreen = !Fullscreen; win.SetFullscreen(Fullscreen); }));
                 buttons.Add(new(152, 290, 104, "Export...", false, idle && Saves(SaveDir).Count > 0, () => Pick("export")));
                 buttons.Add(new(264, 290, 104, "Import...", false, idle && Directory.Exists(SaveDir), () => Pick("import")));
                 buttons.Add(new(40, 364, 120, "Remap keys...", false, idle, () => keys = true));
@@ -182,11 +186,13 @@ sealed unsafe class Launcher
             Draw(buttons, overlay);
         }
         if (play)
-            File.WriteAllText(ini, $"music={Music}\nfullscreen={(Fullscreen ? 1 : 0)}\ncpu={Mips}\nfilter={Filter}\naspect={(Wide ? "16:9" : "4:3")}\n"
+            File.WriteAllText(ini, $"music={Music}\nfullscreen={(!Fullscreen ? "0" : Exclusive ? "exclusive" : "1")}\ncpu={Mips}\nfilter={Filter}\naspect={(Wide ? "16:9" : "4:3")}\n"
                                    + (Lang != null ? $"lang={Lang}\n" : "") + (hdi != null ? $"hdi={hdi}\n" : "")
                                    + string.Concat(Actions.Select((x, i) => binds[i] != SDL_Scancode.SDL_SCANCODE_UNKNOWN ? $"key_{x.id}={SDL_GetScancodeName(binds[i])}\n" : "")));
         return play;
     }
+
+    void SetDisplay(bool full, bool exclusive) { Fullscreen = full; Exclusive = win.Exclusive = exclusive; win.SetFullscreen(full); }
 
     bool Unpack(string image)
     {

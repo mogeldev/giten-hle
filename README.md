@@ -5,7 +5,7 @@ A small, self-contained PC-98 high-level emulator (C#, .NET 10, SDL3) that runs 
 You need your own copy of the game as a hard disk image (`.hdi`). The PC-98 version is available on [MyAbandonware](https://www.myabandonware.com/).
 
 ## Features
-- Launcher: language, music (MIDI / FM / off), CPU speed, Sharp / Smooth (Scale3x) / CRT filter and 4:3 / 16:9 as dropdowns, fullscreen, save game export and import (zip), key remapping, and a button that opens the manual
+- Launcher: language, music (MIDI / FM / off), CPU speed, Sharp / Smooth (Scale3x) / CRT filter and 4:3 / 16:9 as dropdowns, windowed or borderless / exclusive fullscreen, save game export and import (zip), key remapping, and a button that opens the manual
 - Translations: English, the fan translation by Sneikkimies with the lines it left untranslated filled in by AI (DeepSeek v4.1 and Haiku 5.5 versions), and a German AI translation of the Haiku version, applied to your image on first start
 - MIDI music through the Windows GS synth, or on Linux the bundled SC-55 SoundFont
 - 16:9 mode: the in-game HUD is extended to widescreen; the intro and title use redrawn 16:9 art (`pc98/hd`); other screens get black bars

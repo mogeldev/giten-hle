@@ -6,6 +6,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>pc98</AssemblyName>
     <RootNamespace>Pc98</RootNamespace>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
@@ -14,6 +15,8 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="fonts\*.bdf" LogicalName="%(Filename)%(Extension)" />
+    <!-- window icon where the OS takes none from the exe (Linux); icon.ico is the exe icon -->
+    <EmbeddedResource Include="icon.bmp" LogicalName="icon.bmp" />
     <!-- English translations (fan patch + gap fills), applied to the player's HD image by Patch/Patcher.cs -->
     <None Include="translations\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="translations" />
     <!-- 16:9 HD art for full-screen pictures (HdArt.cs) -->
