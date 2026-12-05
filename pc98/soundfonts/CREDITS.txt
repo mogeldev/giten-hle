@@ -1,0 +1,4 @@
+Roland.SC-55.sf2 - "Roland SC-55 soundfont" v1.4.1 by nitro-shoe
+https://github.com/nitro-shoe/sc-55-soundfont
+Licensed under Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/).
+Used unmodified. Plays the game's MIDI music on systems without a GS synth (Linux).

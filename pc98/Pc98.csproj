@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>pc98</AssemblyName>
+    <RootNamespace>Pc98</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MeltySynth" Version="2.4.1" />
+    <PackageReference Include="ppy.SDL3-CS" Version="2026.1002.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="fonts\*.bdf" LogicalName="%(Filename)%(Extension)" />
+    <!-- English translations (fan patch + gap fills), applied to the player's HD image by Patch/Patcher.cs -->
+    <None Include="translations\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="translations" />
+    <!-- 16:9 HD art for full-screen pictures (HdArt.cs) -->
+    <None Include="hd\*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="hd" />
+    <None Include="manual\*.pdf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Linux has no GS synth: ship the SC-55 SoundFont next to the program (Windows uses its built-in synth). -->
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('linux'))">
+    <None Include="soundfonts\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="soundfonts" />
+  </ItemGroup>
+</Project>

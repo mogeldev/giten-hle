@@ -1,0 +1,13 @@
+# build output
+bin/
+obj/
+# game files: never commit (bring your own HDI)
+/C/
+/C-*/
+/Pre-Made Hard Disk and Boot Floppy/
+*.hdi
+*.HDI
+# per-user state and logs
+launcher.ini
+*.log
+/gfx_dump/
