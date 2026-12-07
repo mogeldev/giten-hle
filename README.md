@@ -32,3 +32,6 @@ See [docs/](docs/README.md): [user guide](docs/user-guide.md), [architecture](do
 - SoundFont: [nitro-shoe SC-55 SoundFont](https://github.com/nitro-shoe/sc-55-soundfont), CC BY 4.0 (`pc98/soundfonts/CREDITS.txt`)
 - Graphics decoder: from giten-win
 - Game © 1997 Atlus / ASCII / 西谷史 / SHIPS. This project contains no game data.
+
+## License
+MIT, see [LICENSE](LICENSE). Third-party fonts and the SoundFont keep their own licences (see Credits).
