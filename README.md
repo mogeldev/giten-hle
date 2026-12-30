@@ -1,5 +1,7 @@
 # giten-hle
 
+[![Build Status](https://github.com/mogeldev/giten-hle/actions/workflows/build.yml/badge.svg)](https://github.com/mogeldev/giten-hle/actions/workflows/build.yml)
+
 A small, self-contained PC-98 high-level emulator (C#, .NET 10, SDL3) that runs **Giten Megami Tensei: Tokyo Mokushiroku** (偽典・女神転生 東京黙示録) on Windows and Linux. No ROMs or BIOS files needed: the 286 CPU, GDC/GRCG graphics, OPN sound, MPU-401 MIDI, BIOS and DOS are implemented directly.
 
 You need your own copy of the game as a hard disk image (`.hdi`). The PC-98 version is available on [MyAbandonware](https://www.myabandonware.com/).

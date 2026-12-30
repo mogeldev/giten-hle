@@ -1,0 +1,97 @@
+name: Build giten-hle
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set version
+        shell: bash
+        run: echo "BUILD=dev-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Publish
+        shell: bash
+        run: |
+          dotnet publish pc98 -c Release -r win-x64 --self-contained -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true \
+            -p:DebugType=none -o rel
+          cp README.md rel/
+
+      - name: CPU self-test
+        shell: bash
+        run: ./rel/pc98.exe --selftest
+
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p dist
+          cd rel && 7z a -tzip "../dist/giten-hle-$BUILD-windows-x64.zip" .
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: giten-hle-windows-x64
+          path: dist/
+          if-no-files-found: error
+
+  linux:
+    name: Linux x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set version
+        shell: bash
+        run: echo "BUILD=dev-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Publish
+        run: |
+          dotnet publish pc98 -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true \
+            -p:DebugType=none -o giten-hle
+          cp README.md giten-hle/
+
+      - name: Self-test
+        run: ./giten-hle/pc98 --selftest
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          tar czf "dist/giten-hle-$BUILD-linux-x64.tar.gz" giten-hle
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: giten-hle-linux-x64
+          path: dist/
+          if-no-files-found: error
